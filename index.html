@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Turning the Watcher Blind | Abhishek Jadhav</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050812;
+    --bg2: #0a0e1a;
+    --bg3: #0f1525;
+    --border: #1a2340;
+    --blue: #3b82f6;
+    --blue2: #1d4ed8;
+    --teal: #14b8a6;
+    --green: #22c55e;
+    --red: #ef4444;
+    --amber: #f59e0b;
+    --text: #c9d1e0;
+    --text2: #6b7280;
+    --text3: #374151;
+    --white: #e8edf5;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'IBM Plex Sans', sans-serif;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* ── SCANLINE OVERLAY ── */
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.03) 2px,
+      rgba(0,0,0,0.03) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ── MATRIX RAIN CANVAS ── */
+  #matrix {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    opacity: 0.03;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ── NAVBAR ── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    background: rgba(5,8,18,0.9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .nav-logo {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    color: var(--green);
+    letter-spacing: 0.05em;
+  }
+
+  .nav-logo span { color: var(--text2); }
+
+  .nav-links {
+    display: flex;
+    gap: 1.5rem;
+    list-style: none;
+  }
+
+  .nav-links a {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text2);
+    text-decoration: none;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+
+  .nav-links a:hover { color: var(--blue); }
+
+  .nav-status {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text2);
+  }
+
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  /* ── HERO ── */
+  .hero {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 6rem 2rem 4rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .hero-eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--blue);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .hero-eyebrow::before,
+  .hero-eyebrow::after {
+    content: '';
+    width: 40px;
+    height: 1px;
+    background: var(--blue);
+    opacity: 0.5;
+  }
+
+  .hero-title {
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 600;
+    color: var(--white);
+    line-height: 1.15;
+    margin-bottom: 0.75rem;
+    letter-spacing: -0.02em;
+  }
+
+  .hero-title .accent { color: var(--blue); }
+
+  .hero-subtitle {
+    font-size: clamp(1rem, 2vw, 1.25rem);
+    color: var(--text2);
+    font-style: italic;
+    margin-bottom: 2rem;
+    max-width: 600px;
+  }
+
+  .hero-meta {
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 3rem;
+  }
+
+  .meta-item {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text2);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .meta-item .label { color: var(--text3); }
+
+  .hero-tags {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 3rem;
+  }
+
+  .tag {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid;
+    letter-spacing: 0.05em;
+  }
+
+  .tag-blue { border-color: var(--blue2); color: var(--blue); background: rgba(59,130,246,0.08); }
+  .tag-red { border-color: #7f1d1d; color: var(--red); background: rgba(239,68,68,0.08); }
+  .tag-teal { border-color: #134e4a; color: var(--teal); background: rgba(20,184,166,0.08); }
+
+  .scroll-indicator {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    letter-spacing: 0.1em;
+    animation: bounce 2s infinite;
+  }
+
+  @keyframes bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(6px); }
+  }
+
+  /* ── AUTHOR BIO CARD ── */
+  .author-section {
+    position: relative;
+    z-index: 1;
+    max-width: 800px;
+    margin: -2px auto 0;
+    padding: 3rem 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .author-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+    display: flex;
+    gap: 2rem;
+    align-items: flex-start;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .author-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 3px;
+    background: linear-gradient(90deg, var(--blue), var(--teal), var(--green));
+  }
+
+  .author-photo-wrap {
+    flex-shrink: 0;
+    position: relative;
+  }
+
+  .author-photo {
+    width: 140px;
+    height: 140px;
+    border-radius: 10px;
+    object-fit: cover;
+    border: 2px solid var(--border);
+    filter: grayscale(15%) contrast(1.05);
+  }
+
+  .author-photo-frame {
+    position: absolute;
+    top: -6px; left: -6px;
+    width: calc(100% + 12px);
+    height: calc(100% + 12px);
+    border: 1px solid var(--blue);
+    border-radius: 12px;
+    opacity: 0.4;
+    pointer-events: none;
+  }
+
+  .author-status {
+    position: absolute;
+    bottom: 8px;
+    right: -8px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 3px 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 10px;
+    color: var(--green);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .author-info { flex: 1; min-width: 0; }
+
+  .author-eyebrow {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--blue);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .author-name {
+    font-size: 1.4rem;
+    font-weight: 600;
+    color: var(--white);
+    margin-bottom: 4px;
+    letter-spacing: -0.01em;
+  }
+
+  .author-role {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--teal);
+    margin-bottom: 1rem;
+  }
+
+  .author-bio {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.8;
+    margin-bottom: 1.25rem;
+  }
+
+  .author-bio strong { color: var(--white); font-weight: 500; }
+
+  .author-tags {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+  }
+
+  .author-links {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .author-link {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text2);
+    text-decoration: none;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: color 0.2s;
+    padding: 6px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+
+  .author-link:hover { color: var(--blue); border-color: var(--blue); }
+
+  .author-link svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+  @media (max-width: 640px) {
+    .author-card { flex-direction: column; align-items: center; text-align: center; }
+    .author-tags, .author-links { justify-content: center; }
+  }
+
+  /* ── TERMINAL INTRO ── */
+  .terminal-wrap {
+    position: relative;
+    z-index: 1;
+    max-width: 800px;
+    margin: 0 auto 3rem;
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+  }
+
+  .terminal-bar {
+    background: var(--bg3);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tbar-dot { width: 12px; height: 12px; border-radius: 50%; }
+  .tbar-title { margin-left: auto; font-size: 11px; color: var(--text3); }
+
+  .terminal-body { padding: 1.25rem 1.5rem; line-height: 2; }
+  .t-prompt { color: var(--green); }
+  .t-cmd { color: var(--white); }
+  .t-out { color: var(--text2); }
+  .t-red { color: var(--red); }
+  .t-amber { color: var(--amber); }
+  .t-blue { color: var(--blue); }
+
+  /* ── MAIN CONTENT ── */
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 0 2rem;
+  }
+
+  .article {
+    padding: 4rem 0;
+  }
+
+  /* ── SECTION ── */
+  .section {
+    margin-bottom: 4rem;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+
+  .section-num {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--blue);
+    opacity: 0.6;
+    width: 32px;
+    flex-shrink: 0;
+  }
+
+  .section-title {
+    font-size: 1.4rem;
+    font-weight: 500;
+    color: var(--white);
+    letter-spacing: -0.01em;
+    border-bottom: 2px solid var(--blue);
+    padding-bottom: 4px;
+    flex: 1;
+  }
+
+  .section-body p {
+    color: var(--text);
+    margin-bottom: 1.2rem;
+    font-size: 15px;
+    line-height: 1.8;
+  }
+
+  .section-body p strong {
+    color: var(--white);
+    font-weight: 500;
+  }
+
+  /* ── CODE BLOCK ── */
+  .code-block {
+    background: #010409;
+    border: 1px solid #1a2340;
+    border-left: 3px solid var(--green);
+    border-radius: 6px;
+    padding: 1rem 1.25rem;
+    margin: 1.5rem 0;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--green);
+    overflow-x: auto;
+  }
+
+  .code-block .comment { color: var(--text3); }
+
+  /* ── MITRE BADGE ── */
+  .mitre-badge {
+    background: rgba(59,130,246,0.06);
+    border: 1px solid rgba(59,130,246,0.2);
+    border-left: 3px solid var(--blue);
+    border-radius: 6px;
+    padding: 12px 16px;
+    margin: 1.5rem 0;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+  }
+
+  .mitre-badge .mitre-label { color: var(--blue); font-weight: 500; margin-bottom: 4px; }
+  .mitre-badge .mitre-val { color: var(--text2); }
+
+  /* ── ATTACK STEPS ── */
+  .attack-steps { margin: 1.5rem 0; }
+
+  .step-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem;
+    margin-bottom: 12px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .step-card:hover { border-color: var(--blue); }
+
+  .step-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: var(--red);
+  }
+
+  .step-num-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--red);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .step-title {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--white);
+    margin-bottom: 8px;
+  }
+
+  .step-body {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.7;
+  }
+
+  /* ── DEFENCE CARDS ── */
+  .defence-cards { display: flex; flex-direction: column; gap: 12px; margin: 1.5rem 0; }
+
+  .defence-card {
+    background: rgba(20,184,166,0.04);
+    border: 1px solid rgba(20,184,166,0.15);
+    border-left: 3px solid var(--teal);
+    border-radius: 6px;
+    padding: 1rem 1.25rem;
+  }
+
+  .defence-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--teal);
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+
+  .defence-body { font-size: 14px; color: var(--text); line-height: 1.7; }
+
+  /* ── CALLOUT ── */
+  .callout {
+    background: rgba(239,68,68,0.05);
+    border: 1px solid rgba(239,68,68,0.2);
+    border-radius: 8px;
+    padding: 1.25rem;
+    margin: 2rem 0;
+    text-align: center;
+  }
+
+  .callout-text {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--red);
+    line-height: 1.8;
+  }
+
+  /* ── MINDSET BOX ── */
+  .mindset-box {
+    background: rgba(245,158,11,0.05);
+    border: 1px solid rgba(245,158,11,0.2);
+    border-left: 3px solid var(--amber);
+    border-radius: 6px;
+    padding: 1rem 1.25rem;
+    margin: 1.5rem 0;
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.7;
+  }
+
+  .mindset-box strong { color: var(--amber); }
+
+  /* ── APPENDIX ── */
+  .appendix {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 2rem;
+    margin-top: 3rem;
+  }
+
+  .appendix-title {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 13px;
+    color: var(--text2);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 1rem;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .appendix p { font-size: 14px; color: var(--text2); margin-bottom: 1rem; line-height: 1.7; }
+
+  .ref-list { list-style: none; }
+  .ref-list li {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text2);
+    padding: 4px 0;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .ref-list li::before { content: '→'; color: var(--blue); flex-shrink: 0; margin-top: 1px; }
+  .ref-list a { color: var(--blue); text-decoration: none; }
+  .ref-list a:hover { text-decoration: underline; }
+
+  /* ── FOOTER ── */
+  footer {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid var(--border);
+    padding: 2rem;
+    text-align: center;
+  }
+
+  .footer-name {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 14px;
+    color: var(--white);
+    margin-bottom: 8px;
+  }
+
+  .footer-links {
+    display: flex;
+    gap: 1.5rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 1rem;
+  }
+
+  .footer-links a {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--blue);
+    text-decoration: none;
+  }
+
+  .footer-copy {
+    font-size: 12px;
+    color: var(--text3);
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  /* ── DIVIDER ── */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 3rem 0;
+  }
+
+  /* ── RESPONSIVE ── */
+  @media (max-width: 640px) {
+    nav { padding: 0 1rem; }
+    .nav-links { display: none; }
+    .container { padding: 0 1rem; }
+    .hero { padding: 5rem 1rem 3rem; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="matrix"></canvas>
+
+<!-- NAVBAR -->
+<nav>
+  <div class="nav-logo"><span>~/</span>abhishek-jadhav<span>/blog</span></div>
+  <ul class="nav-links">
+    <li><a href="#attack">attack chain</a></li>
+    <li><a href="#why">why it fails</a></li>
+    <li><a href="#defence">defence</a></li>
+    <li><a href="#appendix">appendix</a></li>
+  </ul>
+  <div class="nav-status">
+    <div class="status-dot"></div>
+    live
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-eyebrow">Internal Pentest · AI Security · Blue Team</div>
+  <h1 class="hero-title">
+    Turning the <span class="accent">Watcher</span> Blind
+  </h1>
+  <p class="hero-subtitle">
+    How an Internal Attacker Silences AI-Based Detection<br>by Compromising the SOC Stack
+  </p>
+  <div class="hero-meta">
+    <div class="meta-item"><span class="label">author //</span> Abhishek Ankush Jadhav</div>
+    <div class="meta-item"><span class="label">date //</span> June 2026</div>
+    <div class="meta-item"><span class="label">words //</span> ~1,050</div>
+  </div>
+  <div class="hero-tags">
+    <span class="tag tag-red">T1562.001 — Impair Defenses</span>
+    <span class="tag tag-blue">Wazuh · SIEM</span>
+    <span class="tag tag-blue">Internal Pentest</span>
+    <span class="tag tag-teal">AI Detection</span>
+    <span class="tag tag-teal">Blue Team</span>
+  </div>
+  <div class="scroll-indicator">↓ scroll to read</div>
+</section>
+
+<!-- AUTHOR BIO -->
+<section class="author-section">
+  <div class="author-card">
+    <div class="author-photo-wrap">
+      <img class="author-photo" src="data:image/jpeg;base64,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" alt="Abhishek Ankush Jadhav">
+      <div class="author-photo-frame"></div>
+      <div class="author-status"><span class="status-dot" style="width:6px;height:6px"></span>open to work</div>
+    </div>
+    <div class="author-info">
+      <div class="author-eyebrow">// about the author</div>
+      <div class="author-name">Abhishek Ankush Jadhav</div>
+      <div class="author-role">Cybersecurity Enthusiast · SOC · AI-Driven Security Automation</div>
+      <p class="author-bio">
+        Greetings! I'm a Cybersecurity Enthusiast specialising in <strong>SOC operations, threat detection, and AI-driven security automation</strong>. I have hands-on experience building ML pipelines for phishing detection (<strong>99% accuracy across 80K+ email samples</strong>), triaging security events in Splunk, and mapping threats to MITRE ATT&CK. Proficient in Burp Suite, Nessus, Wireshark, Nmap, and Metasploit — with practical penetration testing exposure via TryHackMe and PortSwigger. Currently practicing on TryHackMe and HackTheBox, and completed my B.Tech in Computer Science (JSPM University, Pune, 2026). Passionate about building proactive defense systems at the intersection of machine learning and blue-team security. <strong>Open to SOC Analyst, Threat Intelligence, and VAPT Engineer opportunities.</strong>
+      </p>
+      <div class="author-tags">
+        <span class="tag tag-blue">CEH Certified</span>
+        <span class="tag tag-teal">SOC Operations</span>
+        <span class="tag tag-red">Threat Detection</span>
+        <span class="tag tag-blue">Machine Learning</span>
+      </div>
+      <div class="author-links">
+        <a class="author-link" href="https://github.com/Abhi9900J" target="_blank">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61-.546-1.385-1.333-1.755-1.333-1.755-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.225.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
+          github.com/Abhi9900J
+        </a>
+        <a class="author-link" href="https://linkedin.com/in/abhishek-a-j0" target="_blank">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/></svg>
+          linkedin.com/in/abhishek-a-j0
+        </a>
+        <a class="author-link" href="mailto:abhi9900.jadhav@gmail.com">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M0 3v18h24v-18h-24zm21.518 2l-9.518 7.713-9.518-7.713h19.036zm-19.518 14v-11.817l10 8.104 10-8.104v11.817h-20z"/></svg>
+          abhi9900.jadhav@gmail.com
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ARTICLE -->
+<div class="container">
+<article class="article">
+
+  <!-- SECTION 1 -->
+  <section class="section">
+    <div class="section-header">
+      <span class="section-num">01 //</span>
+      <h2 class="section-title">The Moment That Changed How I Think</h2>
+    </div>
+    <div class="section-body">
+      <p>When I was building my cybersecurity home lab, I installed Wazuh — an AI-driven behavioural analytics and anomaly detection platform — on my Kali Linux machine and deployed its agent on a separate Ubuntu Server target. The setup was straightforward: SSH into Ubuntu, install the agent, edit the <code style="font-family:'IBM Plex Mono',monospace;color:var(--green);background:rgba(0,0,0,0.3);padding:2px 6px;border-radius:3px">ossec.conf</code> configuration file to point to the manager IP address, and watch the telemetry flow into the dashboard.</p>
+      <p>Except it didn't flow. The agent kept failing to connect because the IP was wrong. I ran <code style="font-family:'IBM Plex Mono',monospace;color:var(--green);background:rgba(0,0,0,0.3);padding:2px 6px;border-radius:3px">agent_control -l</code> repeatedly. Ubuntu wasn't showing up. While debugging, I noticed something that stopped me cold: the Wazuh agent runs as a <strong>privileged service</strong> on the target machine. And then it hit me — if an attacker already had SSH access to that Ubuntu machine, they wouldn't need to exploit anything sophisticated. They could simply type:</p>
+      <div class="code-block">sudo systemctl stop wazuh-agent<br><span class="comment"># one command. everything goes dark.</span></div>
+      <p>And disappear. Completely. From the dashboard, from the alert feed, from the ML anomaly detection engine — from everything. That single realisation is the foundation of this blog.</p>
+    </div>
+  </section>
+
+  <!-- SECTION 2 -->
+  <section class="section">
+    <div class="section-header">
+      <span class="section-num">02 //</span>
+      <h2 class="section-title">What Wazuh Actually Does</h2>
+    </div>
+    <div class="section-body">
+      <p>Before we go further, it is worth being precise about what Wazuh is, because the industry often undersells it. Wazuh is not merely a log collector. It is an AI-assisted security platform that performs <strong>continuous behavioural analytics</strong>, ML-based anomaly detection, Security Configuration Assessment (SCA) scoring, and automated threat correlation across all monitored endpoints. It maps observed behaviour to MITRE ATT&CK techniques in real time and feeds those alerts into SOAR platforms for automated incident response.</p>
+      <p>In short: Wazuh is the brain of a modern SOC. Which means compromising it does not just break logging — it <strong>blinds the entire AI-driven detection stack.</strong></p>
+      <div class="mitre-badge">
+        <div class="mitre-label">MITRE ATT&CK Mapping</div>
+        <div class="mitre-val">T1562.001 — Impair Defenses: Disable or Modify Tools &nbsp;·&nbsp; Tactic: Defense Evasion &nbsp;·&nbsp; Impact: Critical</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 3 -->
+  <section class="section">
+    <div class="section-header">
+      <span class="section-num">03 //</span>
+      <h2 class="section-title">The Internal Pentester's Starting Point</h2>
+    </div>
+    <div class="section-body">
+      <p>An internal penetration test does not begin at the perimeter. It begins with the assumption that the attacker — whether a malicious insider, a compromised contractor, or an adversary who achieved initial access weeks ago — is already on the network. From this position, the question is not "can I get in?" but rather <strong>"what can I reach, and what can I silence?"</strong></p>
+      <p>In most organisations, the answer to that second question is: the SOC server itself.</p>
+      <p>Here is why. The majority of organisations deploy their Wazuh manager or SIEM infrastructure on the <strong>same flat network</strong> as their endpoints, application servers, and workstations. There is no dedicated security VLAN. There is no network-level access control preventing a standard internal user from reaching port 1514, 1515, or the Wazuh dashboard on port 443. The AI-based detection platform — the very system designed to catch attackers — is sitting on the same subnet as everything it is supposed to protect.</p>
+      <div class="mindset-box">
+        <strong>This is not a technical failure. It is a mindset failure.</strong> There is an implicit assumption in the industry: the security tool IS the security, therefore it does not need securing. This false sense of safety is precisely what an internal attacker exploits.
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 4 -->
+  <section id="attack" class="section">
+    <div class="section-header">
+      <span class="section-num">04 //</span>
+      <h2 class="section-title">The Attack Chain: Three Steps to Going Dark</h2>
+    </div>
+    <div class="section-body">
+      <p>From an internal pentest perspective, compromising the SOC stack follows a logical chain that requires no exotic techniques — only the access that already exists.</p>
+      <div class="attack-steps">
+        <div class="step-card">
+          <div class="step-num-label">Step 01</div>
+          <div class="step-title">Reach the agent machines</div>
+          <div class="step-body">In a flat network, any authenticated internal user can SSH into monitored endpoints if password authentication is enabled and no host-based firewall restricts lateral movement. During my lab, I ran Hydra to simulate SSH brute force, Nmap for network discovery, and Nikto for web vulnerability scanning against my Ubuntu target — all generating Wazuh alerts. But here is what an internal attacker asks first: what happens if I stop the agent before running those tools?</div>
+        </div>
+        <div class="step-card">
+          <div class="step-num-label">Step 02</div>
+          <div class="step-title">Stop the agent — kill the AI's eyes</div>
+          <div class="step-body">Once an attacker has SSH access to any monitored machine, stopping the Wazuh agent is a single privileged command. The ML anomaly detection engine immediately loses all telemetry from that host. The behavioural baseline it built over days or weeks — the model of what "normal" looks like on that machine — receives no new data. The AI goes silent not because it failed, but because its data source was deliberately cut. On the dashboard, the agent moves to disconnected. Alert counts for that machine drop to zero.</div>
+        </div>
+        <div class="step-card">
+          <div class="step-num-label">Step 03</div>
+          <div class="step-title">Move laterally in the blind spot</div>
+          <div class="step-body">With AI-based detection silenced, the attacker can now move laterally — harvesting credentials from memory, accessing file shares, escalating privileges — without generating a single Wazuh alert. Because Wazuh's SOAR integration triggers on alerts, no alert means no automated response. Playbooks that would normally isolate a compromised machine, block an IP, or page an analyst never fire. The attacker operates in a space the AI cannot see.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SECTION 5 -->
+  <section id="why" class="section">
+    <div class="section-header">
+      <span class="section-num">05 //</span>
+      <h2 class="section-title">Why Organisations Keep Getting This Wrong</h2>
+    </div>
+    <div class="section-body">
+      <p>The root cause is a combination of three factors working together: <strong>budget constraints</strong> that prevent dedicated security network segmentation, <strong>knowledge gaps</strong> where teams understand how to deploy SIEM tools but not how to harden them, and the <strong>mindset problem</strong> described earlier — the belief that the watcher does not need watching.</p>
+      <p>Organisations give their SIEM platforms broad privileges without modelling what happens when those platforms are targeted. They grant the Wazuh dashboard wide internal access so analysts can reach it easily, without considering that the same accessibility makes it reachable to an attacker. They run the agent as a privileged service without monitoring whether that service is stopped. They build detection pipelines without building detection for the pipeline itself.</p>
+    </div>
+  </section>
+
+  <!-- SECTION 6 -->
+  <section id="defence" class="section">
+    <div class="section-header">
+      <span class="section-num">06 //</span>
+      <h2 class="section-title">What Defenders Should Do Differently</h2>
+    </div>
+    <div class="section-body">
+      <p>Three controls address the core vulnerability directly.</p>
+      <div class="defence-cards">
+        <div class="defence-card">
+          <div class="defence-title">// Monitor the monitor</div>
+          <div class="defence-body">The Wazuh manager should have its own integrity monitoring — ideally logging to an external, immutable store the attacker cannot reach or modify. If the manager's configuration files, ruleset, or agent list change unexpectedly, that change should trigger an alert independent of Wazuh itself. An AI-based detection system that can be silenced by the attacker is not a complete detection system.</div>
+        </div>
+        <div class="defence-card">
+          <div class="defence-title">// Restrict access at the network layer</div>
+          <div class="defence-body">The SOC infrastructure should sit on a dedicated VLAN with strict access controls. Only authorised analyst workstations should reach port 1514, 1515, and the dashboard. An internal attacker who cannot reach the Wazuh manager cannot tamper with agent authentication or disable the manager's API.</div>
+        </div>
+        <div class="defence-card">
+          <div class="defence-title">// Alert on agent disconnection aggressively</div>
+          <div class="defence-body">An agent going silent is not a routine event. It should trigger an immediate high-priority alert with a distinct escalation path — separate from the standard alert queue — so a SOC analyst investigates the silence rather than assuming it is benign. The absence of data is itself a signal.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONCLUSION -->
+  <section class="section">
+    <div class="section-header">
+      <span class="section-num">07 //</span>
+      <h2 class="section-title">Conclusion</h2>
+    </div>
+    <div class="section-body">
+      <p>The most dangerous attack against an AI-based detection platform is not a sophisticated model poisoning attack or an adversarial example.</p>
+      <div class="callout">
+        <div class="callout-text">
+          It is a single command —<br>
+          <code style="font-size:14px">sudo systemctl stop wazuh-agent</code><br>
+          — run by someone who was already trusted enough to be inside the network.
+        </div>
+      </div>
+      <p>When the watcher goes blind, everything it was watching becomes fair game. The lesson I took from my home lab is that building a SOC is not enough. You have to treat the SOC infrastructure itself as a high-value target — because an internal attacker already does.</p>
+    </div>
+  </section>
+
+  <!-- APPENDIX -->
+  <section id="appendix" class="appendix">
+    <div class="appendix-title">// Appendix: Methodology Notes</div>
+    <p>This analysis is based on hands-on experience building a two-VM cybersecurity home lab: a Kali Linux analyst machine running Wazuh 4.7.5 and an Ubuntu Server 22.04 target running the Wazuh agent, Apache2, Suricata IDS, and Auditd. Attack simulations included SSH brute force using Hydra, network scanning using Nmap, and web vulnerability scanning using Nikto.</p>
+    <p>The core insight about agent stopping as an attack vector emerged organically during lab configuration when debugging agent connectivity failures — not from any published source.</p>
+    <div class="appendix-title" style="margin-top:1.5rem">// References</div>
+    <ul class="ref-list">
+      <li><a href="https://documentation.wazuh.com" target="_blank">Wazuh 4.7 official documentation — documentation.wazuh.com</a></li>
+      <li><a href="https://attack.mitre.org/techniques/T1562/001/" target="_blank">MITRE ATT&CK T1562.001 — Impair Defenses: Disable or Modify Tools</a></li>
+      <li>OSSEC/Wazuh agent architecture documentation</li>
+      <li>Personal lab notes from home lab build — May 2026</li>
+    </ul>
+  </section>
+
+</article>
+</div>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-name">Abhishek Ankush Jadhav</div>
+  <div class="footer-links">
+    <a href="https://github.com/Abhi9900J" target="_blank">github.com/Abhi9900J</a>
+    <a href="https://linkedin.com/in/abhishek-a-j0" target="_blank">linkedin.com/in/abhishek-a-j0</a>
+    <a href="mailto:abhi9900.jadhav@gmail.com">abhi9900.jadhav@gmail.com</a>
+  </div>
+  <div class="footer-copy">© 2026 · CyArt Tech Internship Blog · CEH Certified</div>
+</footer>
+
+<script>
+const canvas = document.getElementById('matrix');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+const cols = Math.floor(canvas.width / 20);
+const drops = Array(cols).fill(1);
+const chars = '01アイウエオカキクケコサシスセソタチツテトナニヌネノ';
+
+function drawMatrix() {
+  ctx.fillStyle = 'rgba(5,8,18,0.05)';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#22c55e';
+  ctx.font = '14px IBM Plex Mono';
+  drops.forEach((y, i) => {
+    const char = chars[Math.floor(Math.random() * chars.length)];
+    ctx.fillText(char, i * 20, y * 20);
+    if (y * 20 > canvas.height && Math.random() > 0.975) drops[i] = 0;
+    drops[i]++;
+  });
+}
+setInterval(drawMatrix, 60);
+
+window.addEventListener('resize', () => {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+});
+
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const target = document.querySelector(a.getAttribute('href'));
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});
+</script>
+</body>
+</html>
